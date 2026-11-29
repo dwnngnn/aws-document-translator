@@ -1,3 +1,20 @@
+"""
+TranslateService gọi Amazon Translate bằng boto3.
+  - translate_text(text, source_language, target_language) -> str
+  - start_document_job(input_uri, output_uri, source_language, target_language,
+                       content_type, data_access_role_arn) -> job_id
+  - describe_document_job(job_id) -> {"status": ..., "message": ...}
+  - stop_document_job(job_id) -> None
+
+Quy ước: không nhận tham số khi khởi tạo, cấu hình đọc từ utils/aws_config.py,
+KHÔNG nuốt lỗi (ClientError của boto3 nổi lên cho OrchestrationService xử lý).
+
+Giả định:
+  - translate_text vẫn tự chia đoạn: văn bản <= 5000 KÝ TỰ có thể vượt 10.000 BYTES
+    (tiếng Việt/CJK 2-3 bytes/ký tự), mà TranslateText giới hạn 10.000 bytes/request.
+  - Đầu vào rỗng hoặc target không hợp lệ -> ValueError 
+  - source_language="auto" của translate_text cần quyền comprehend:DetectDominantLanguage.
+"""
 import logging
 import re
 import uuid
@@ -18,7 +35,7 @@ def _utf8_len(s):
 
 
 class TranslateService:
-    MAX_BYTES_PER_REQUEST = 10000 
+    MAX_BYTES_PER_REQUEST = 10000  
     CHUNK_BYTES = 9000            
 
     def __init__(self):
@@ -41,7 +58,7 @@ class TranslateService:
 
         parts = []
         for chunk in chunks:
-            if not chunk.strip():        
+            if not chunk.strip():           
                 parts.append(chunk)
                 continue
             core = chunk.strip()
@@ -51,7 +68,7 @@ class TranslateService:
                 Text=core,
                 SourceLanguageCode=source,
                 TargetLanguageCode=target_language)
-
+            
             if source == AUTO_DETECT and resp.get("SourceLanguageCode"):
                 source = resp["SourceLanguageCode"]
             parts.append(lead + resp["TranslatedText"] + trail)  
@@ -85,11 +102,8 @@ class TranslateService:
         self._translate_client.stop_text_translation_job(JobId=job_id)
         logger.info("Đã yêu cầu dừng job %s", job_id)
 
-
     def _split_text(self, text, max_bytes):
-        """Cắt text thành các đoạn <= max_bytes (UTF-8), giữ nguyên thứ tự và ký tự
-        xuống dòng. Ưu tiên cắt theo dòng, rồi theo câu, cuối cùng cắt cứng theo byte
-        (không cắt giữa ký tự đa byte)."""
+        """Cắt text thành các đoạn <= max_bytes (UTF-8), giữ nguyên thứ tự và ký tự xuống dòng."""
         units = []
         for line in text.splitlines(keepends=True):
             if _utf8_len(line) <= max_bytes:
