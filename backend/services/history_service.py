@@ -1,54 +1,83 @@
-
 from boto3.dynamodb.conditions import Key
-from utils.aws_config import get_history_table
+
+from utils.aws_config import history_table
 
 
 class HistoryService:
     def __init__(self):
-        self.table = get_history_table()
+        self.table = history_table
 
-    def save_history(self, data):
-        return self.table.put_item(Item=data)
+    def save_history(self, data: dict) -> None:
+        self.table.put_item(Item=data)
 
-    def get_history(self, user_id):
-        response = self.table.query(
-            KeyConditionExpression=Key("user_id").eq(user_id)
-        )
-        return response.get("Items", [])
+    def get_history(self, user_id: str) -> list[dict]:
+        items = []
+        query_params = {
+            "KeyConditionExpression": Key("user_id").eq(user_id)
+        }
 
-    def get_history_item(self, user_id, request_id):
+        while True:
+            response = self.table.query(**query_params)
+            items.extend(response.get("Items", []))
+
+            last_key = response.get("LastEvaluatedKey")
+
+            if not last_key:
+                break
+
+            query_params["ExclusiveStartKey"] = last_key
+
+        return items
+
+    def get_history_item(
+        self,
+        user_id: str,
+        request_id: str
+    ) -> dict | None:
         response = self.table.get_item(
             Key={
                 "user_id": user_id,
                 "request_id": request_id
             }
         )
+
         return response.get("Item")
 
-    def update_history(self, user_id, request_id, data):
+    def update_history(
+        self,
+        user_id: str,
+        request_id: str,
+        data: dict
+    ) -> None:
         if not data:
             raise ValueError("Update data cannot be empty")
 
-        update_parts = []
-        expression_values = {}
-        expression_names = {}
+        if "user_id" in data or "request_id" in data:
+            raise ValueError("Primary key attributes cannot be updated")
 
-        for key, value in data.items():
-            update_parts.append(f"#attr_{key} = :val_{key}")
-            expression_values[f":val_{key}"] = value
-            expression_names[f"#attr_{key}"] = key
+        update_parts = []
+        expression_names = {}
+        expression_values = {}
+
+        for index, (key, value) in enumerate(data.items()):
+            name_placeholder = f"#k{index}"
+            value_placeholder = f":v{index}"
+
+            update_parts.append(
+                f"{name_placeholder} = {value_placeholder}"
+            )
+
+            expression_names[name_placeholder] = key
+            expression_values[value_placeholder] = value
 
         update_expression = "SET " + ", ".join(update_parts)
 
-        response = self.table.update_item(
+        self.table.update_item(
             Key={
                 "user_id": user_id,
                 "request_id": request_id
             },
             UpdateExpression=update_expression,
-            ExpressionAttributeValues=expression_values,
             ExpressionAttributeNames=expression_names,
-            ReturnValues="ALL_NEW"
+            ExpressionAttributeValues=expression_values
         )
-
-        return response.get("Attributes")

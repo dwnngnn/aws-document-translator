@@ -1,83 +1,78 @@
-from boto3.dynamodb.conditions import Key
+import io
 
-from utils.aws_config import history_table
+from docx import Document
 
 
-class HistoryService:
-    def __init__(self):
-        self.table = history_table
+ALLOWED_EXTENSIONS = {"txt", "docx"}
 
-    def save_history(self, data: dict) -> None:
-        self.table.put_item(Item=data)
 
-    def get_history(self, user_id: str) -> list[dict]:
-        items = []
-        query_params = {
-            "KeyConditionExpression": Key("user_id").eq(user_id)
-        }
+def get_file_extension(filename):
+    if not filename or "." not in filename:
+        return ""
 
-        while True:
-            response = self.table.query(**query_params)
-            items.extend(response.get("Items", []))
+    return filename.rsplit(".", 1)[-1].lower()
 
-            last_key = response.get("LastEvaluatedKey")
 
-            if not last_key:
-                break
+def is_allowed_file(filename):
+    return get_file_extension(filename) in ALLOWED_EXTENSIONS
 
-            query_params["ExclusiveStartKey"] = last_key
 
-        return items
+def extract_text_from_file(file_content, filename):
+    extension = get_file_extension(filename)
 
-    def get_history_item(
-        self,
-        user_id: str,
-        request_id: str
-    ) -> dict | None:
-        response = self.table.get_item(
-            Key={
-                "user_id": user_id,
-                "request_id": request_id
-            }
-        )
+    if not is_allowed_file(filename):
+        raise ValueError("Unsupported file format")
 
-        return response.get("Item")
+    if extension == "txt":
+        return file_content.decode("utf-8")
 
-    def update_history(
-        self,
-        user_id: str,
-        request_id: str,
-        data: dict
-    ) -> None:
-        if not data:
-            raise ValueError("Update data cannot be empty")
+    if extension == "docx":
+        document = Document(io.BytesIO(file_content))
 
-        if "user_id" in data or "request_id" in data:
-            raise ValueError("Primary key attributes cannot be updated")
+        paragraphs = [
+            paragraph.text
+            for paragraph in document.paragraphs
+        ]
 
-        update_parts = []
-        expression_names = {}
-        expression_values = {}
+        return "\n".join(paragraphs)
 
-        for index, (key, value) in enumerate(data.items()):
-            name_placeholder = f"#k{index}"
-            value_placeholder = f":v{index}"
+    raise ValueError("Unable to extract text from file")
 
-            update_parts.append(
-                f"{name_placeholder} = {value_placeholder}"
-            )
 
-            expression_names[name_placeholder] = key
-            expression_values[value_placeholder] = value
+def split_text_by_bytes(text, max_bytes):
+    if max_bytes <= 0:
+        raise ValueError("max_bytes must be greater than 0")
 
-        update_expression = "SET " + ", ".join(update_parts)
+    chunks = []
+    current_chunk = ""
 
-        self.table.update_item(
-            Key={
-                "user_id": user_id,
-                "request_id": request_id
-            },
-            UpdateExpression=update_expression,
-            ExpressionAttributeNames=expression_names,
-            ExpressionAttributeValues=expression_values
-        )
+    for character in text:
+        char_bytes = len(character.encode("utf-8"))
+
+        if char_bytes > max_bytes:
+            raise ValueError("A character exceeds the byte limit")
+
+        if len(current_chunk.encode("utf-8")) + char_bytes > max_bytes:
+            chunks.append(current_chunk)
+            current_chunk = character
+        else:
+            current_chunk += character
+
+    if current_chunk:
+        chunks.append(current_chunk)
+
+    return chunks
+
+
+def process_file(file_content, filename, max_bytes):
+    text = extract_text_from_file(file_content, filename)
+
+    if not text.strip():
+        raise ValueError("File contains no readable text")
+
+    chunks = split_text_by_bytes(text, max_bytes)
+
+    return {
+        "text": text,
+        "chunks": chunks
+    }
