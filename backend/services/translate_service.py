@@ -1,55 +1,16 @@
 import logging
-import os
 import re
+import uuid
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import BotoCoreError, ClientError
+
+from utils import aws_config
 
 logger = logging.getLogger(__name__)
 
 AUTO_DETECT = "auto"
-_LANG_PATTERN = re.compile(r"^[a-z]{2,3}(-[A-Za-z]{2,4})?$")
-
 _SENTENCE_PATTERN = re.compile(r".*?[.!?。！？…]+[\"')\]]*\s*|.+$", re.S)
-
-_AWS_ERROR_MAP = {
-    "TextSizeLimitExceededException": ("TEXT_TOO_LARGE", False),
-    "UnsupportedLanguagePairException": ("UNSUPPORTED_LANGUAGE_PAIR", False),
-    "DetectedLanguageLowConfidenceException": ("LOW_CONFIDENCE", False),
-    "InvalidRequestException": ("INVALID_REQUEST", False),
-    "TooManyRequestsException": ("THROTTLED", True),
-    "ThrottlingException": ("THROTTLED", True),
-    "ServiceUnavailableException": ("SERVICE_UNAVAILABLE", True),
-    "InternalServerException": ("SERVICE_UNAVAILABLE", True),
-    "AccessDeniedException": ("ACCESS_DENIED", False),
-}
-
-
-class TranslateServiceError(Exception):
-
-    def __init__(self, error_code, message, retryable=False):
-        super().__init__(message)
-        self.error_code = error_code
-        self.message = message
-        self.retryable = retryable
-
-
-def _normalize_language(code):
-    """'ZH_tw' -> 'zh-TW', ' EN ' -> 'en'. Trả '' nếu không phải chuỗi/rỗng."""
-    if not isinstance(code, str):
-        return ""
-    code = code.strip().replace("_", "-")
-    if not code:
-        return ""
-    if code.lower() == AUTO_DETECT:
-        return AUTO_DETECT
-    parts = code.split("-", 1)
-    base = parts[0].lower()
-    if len(parts) == 2:
-        region = parts[1].upper() if len(parts[1]) == 2 else parts[1].title()
-        return "{}-{}".format(base, region)
-    return base
 
 
 def _utf8_len(s):
@@ -57,99 +18,73 @@ def _utf8_len(s):
 
 
 class TranslateService:
-    MAX_BYTES_PER_REQUEST = 10000  
+    MAX_BYTES_PER_REQUEST = 10000 
     CHUNK_BYTES = 9000            
 
-    def __init__(self, translateClient=None, regionName=None):
-        """translateClient: truyền client giả khi unit test; mặc định tạo boto3 client."""
-        if translateClient is None:
-            cfg = Config(retries={"max_attempts": 5, "mode": "standard"},
-                         connect_timeout=5, read_timeout=30)
-            translateClient = boto3.client(
-                "translate",
-                region_name=regionName or os.environ.get("AWS_REGION"),
-                config=cfg)
-        self._translateClient = translateClient
+    def __init__(self):
+        cfg = Config(retries={"max_attempts": 5, "mode": "standard"},
+                     connect_timeout=5, read_timeout=30)
+        self._translate_client = boto3.client(
+            "translate", region_name=aws_config.AWS_REGION, config=cfg)
 
-    def translateText(self, text, sourceLanguage, targetLanguage):
-        """Dịch văn bản (ngắn hoặc dài).
-
-        Trả về dict:
-            translatedText, sourceLanguage (đã resolve nếu auto), targetLanguage, chunkCount
-        Raise TranslateServiceError khi lỗi.
-        """
+    def translate_text(self, text, source_language, target_language) -> str:
+        """Dịch văn bản, tự chia đoạn nếu vượt 10.000 bytes. Trả về chuỗi đã dịch."""
         if not isinstance(text, str) or not text.strip():
-            raise TranslateServiceError("EMPTY_TEXT", "Văn bản cần dịch đang rỗng.")
-
-        src = _normalize_language(sourceLanguage) or AUTO_DETECT
-        tgt = _normalize_language(targetLanguage)
-        if not tgt or tgt == AUTO_DETECT or not _LANG_PATTERN.match(tgt):
-            raise TranslateServiceError(
-                "INVALID_LANGUAGE", "targetLanguage không hợp lệ: '{}'.".format(targetLanguage))
-        if src != AUTO_DETECT and not _LANG_PATTERN.match(src):
-            raise TranslateServiceError(
-                "INVALID_LANGUAGE", "sourceLanguage không hợp lệ: '{}'.".format(sourceLanguage))
-        if src == tgt:
-            raise TranslateServiceError(
-                "SAME_LANGUAGE", "Ngôn ngữ nguồn và đích trùng nhau: '{}'.".format(src))
+            raise ValueError("Văn bản cần dịch đang rỗng.")
+        if not target_language or target_language == AUTO_DETECT:
+            raise ValueError("target_language không hợp lệ: '{}'.".format(target_language))
+        source = source_language or AUTO_DETECT
 
         chunks = self._split_text(text, self.CHUNK_BYTES)
-        logger.info("translateText: %d ký tự, %d đoạn, %s -> %s",
-                    len(text), len(chunks), src, tgt)
+        logger.info("translate_text: %d ký tự, %d đoạn, %s -> %s",
+                    len(text), len(chunks), source, target_language)
 
         parts = []
-        effective_src = src
-        for idx, chunk in enumerate(chunks, 1):
-            if not chunk.strip():          
+        for chunk in chunks:
+            if not chunk.strip():        
                 parts.append(chunk)
                 continue
             core = chunk.strip()
             lead = chunk[:len(chunk) - len(chunk.lstrip())]
             trail = chunk[len(chunk.rstrip()):]
-            translated, detected = self._translate_chunk(core, effective_src, tgt, idx, len(chunks))
-            if effective_src == AUTO_DETECT and detected:
-                effective_src = detected
-            parts.append(lead + translated + trail)   
-        return {
-            "translatedText": "".join(parts),
-            "sourceLanguage": effective_src,
-            "targetLanguage": tgt,
-            "chunkCount": len(chunks),
-        }
+            resp = self._translate_client.translate_text(
+                Text=core,
+                SourceLanguageCode=source,
+                TargetLanguageCode=target_language)
 
-    def detectLanguage(self, text):
-        """Phát hiện ngôn ngữ của văn bản, trả về mã như 'en', 'vi'."""
-        if not isinstance(text, str) or not text.strip():
-            raise TranslateServiceError("EMPTY_TEXT", "Văn bản cần phát hiện ngôn ngữ đang rỗng.")
-        sample = self._split_text(text.strip(), 1000)[0].strip()
-        last_error = None 
-        for probe_target in ("en", "vi"):
-            try:
-                _, detected = self._translate_chunk(sample, AUTO_DETECT, probe_target, 1, 1)
-                if detected:
-                    return detected
-            except TranslateServiceError as exc:
-                last_error = exc
-        raise last_error or TranslateServiceError(
-            "DETECT_FAILED", "Không phát hiện được ngôn ngữ.")
+            if source == AUTO_DETECT and resp.get("SourceLanguageCode"):
+                source = resp["SourceLanguageCode"]
+            parts.append(lead + resp["TranslatedText"] + trail)  
+        return "".join(parts)
 
-    def _translate_chunk(self, chunk, src, tgt, idx, total):
-        """Gọi Amazon Translate cho 1 đoạn. Trả (translated, detectedSourceLanguage)."""
-        try:
-            resp = self._translateClient.translate_text(
-                Text=chunk, SourceLanguageCode=src, TargetLanguageCode=tgt)
-        except ClientError as exc:
-            aws_code = exc.response.get("Error", {}).get("Code", "")
-            code, retryable = _AWS_ERROR_MAP.get(aws_code, ("AWS_ERROR", False))
-            logger.error("Translate lỗi ở đoạn %d/%d: %s", idx, total, aws_code)
-            raise TranslateServiceError(
-                code, "Amazon Translate lỗi ({}) ở đoạn {}/{}.".format(aws_code, idx, total),
-                retryable) from exc
-        except BotoCoreError as exc:
-            logger.error("Lỗi kết nối Translate ở đoạn %d/%d: %s", idx, total, exc)
-            raise TranslateServiceError(
-                "AWS_CONNECTION_ERROR", "Không kết nối được Amazon Translate.", True) from exc
-        return resp["TranslatedText"], resp.get("SourceLanguageCode")
+    def start_document_job(self, input_uri, output_uri, source_language, target_language,
+                           content_type, data_access_role_arn) -> str:
+        """Bắt đầu job dịch tài liệu. input_uri/output_uri là PREFIX kết thúc bằng '/'.
+        Trả về job_id."""
+        resp = self._translate_client.start_text_translation_job(
+            JobName="doc-translate-" + uuid.uuid4().hex[:16],
+            InputDataConfig={"S3Uri": input_uri, "ContentType": content_type},
+            OutputDataConfig={"S3Uri": output_uri},
+            DataAccessRoleArn=data_access_role_arn,
+            SourceLanguageCode=source_language,
+            TargetLanguageCodes=[target_language],    
+            ClientToken=uuid.uuid4().hex)
+        job_id = resp["JobId"]
+        logger.info("Đã tạo job dịch tài liệu %s (%s -> %s)",
+                    job_id, source_language, target_language)
+        return job_id
+
+    def describe_document_job(self, job_id) -> dict:
+        """Trả {"status": <JobStatus nguyên bản>, "message": <Message hoặc None>}."""
+        resp = self._translate_client.describe_text_translation_job(JobId=job_id)
+        props = resp["TextTranslationJobProperties"]
+        return {"status": props["JobStatus"], "message": props.get("Message")}
+
+    def stop_document_job(self, job_id) -> None:
+        """Yêu cầu dừng job."""
+        self._translate_client.stop_text_translation_job(JobId=job_id)
+        logger.info("Đã yêu cầu dừng job %s", job_id)
+
 
     def _split_text(self, text, max_bytes):
         """Cắt text thành các đoạn <= max_bytes (UTF-8), giữ nguyên thứ tự và ký tự
@@ -190,6 +125,3 @@ class TranslateService:
             out.append(data[i:j].decode("utf-8"))
             i = j
         return out
-
-    translate_text = translateText
-    detect_language = detectLanguage
