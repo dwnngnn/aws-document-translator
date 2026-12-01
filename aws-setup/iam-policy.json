@@ -1,0 +1,89 @@
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3ObjectAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::YOUR_BUCKET_NAME/input/*",
+        "arn:aws:s3:::YOUR_BUCKET_NAME/output/*"
+      ]
+    },
+    {
+      "Sid": "S3ListBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::YOUR_BUCKET_NAME",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "input/*",
+            "output/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TranslateAccess",
+      "Effect": "Allow",
+      "Action": [
+        "translate:TranslateText",
+        "translate:StartTextTranslationJob",
+        "translate:DescribeTextTranslationJob",
+        "translate:StopTextTranslationJob"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:GetItem",
+        "dynamodb:Query",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/TranslationHistory",
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/TranslationHistory/index/*"
+      ]
+    },
+    {
+      "Sid": "PassTranslateRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::YOUR_ACCOUNT_ID:role/YOUR_TRANSLATE_ROLE_NAME",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "translate.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LambdaLogStreamAccess",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:YOUR_ACCOUNT_ID:log-group:/aws/lambda/YOUR_LAMBDA_FUNCTION_NAME:*"
+    }
+  ]
+}
