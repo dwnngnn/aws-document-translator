@@ -28,7 +28,7 @@ def create_response(status_code, body, headers=None):
     }
 
 
-def success_response(data=None, message="Success", status_code=200):
+def success(data=None, message="Success", status_code=200):
     body = {
         "success": True,
         "message": message,
@@ -38,7 +38,7 @@ def success_response(data=None, message="Success", status_code=200):
     return create_response(status_code, body)
 
 
-def error_response(message, status_code=400, details=None):
+def error(message, status_code=400, details=None):
     body = {
         "success": False,
         "message": message
