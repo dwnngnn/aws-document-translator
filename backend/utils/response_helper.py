@@ -1,6 +1,6 @@
-
 import json
 import os
+from decimal import Decimal
 
 
 CORS_ORIGIN = os.getenv("CORS_ORIGIN", "*")
@@ -10,6 +10,13 @@ CORS_HEADERS = {
     "Access-Control-Allow-Headers": "Content-Type,Authorization",
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
 }
+
+
+def _json_default(value):
+    """DynamoDB trả số dạng Decimal, json.dumps không tự xử lý được."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
 def create_response(status_code, body, headers=None):
@@ -24,11 +31,11 @@ def create_response(status_code, body, headers=None):
     return {
         "statusCode": status_code,
         "headers": response_headers,
-        "body": json.dumps(body, ensure_ascii=False)
+        "body": json.dumps(body, ensure_ascii=False, default=_json_default)
     }
 
 
-def success(data=None, message="Success", status_code=200):
+def success(data=None, status_code=200, message="Success"):
     body = {
         "success": True,
         "message": message,
