@@ -6,10 +6,9 @@ CORS_ORIGIN = os.getenv("CORS_ORIGIN", "*")
 
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": CORS_ORIGIN,
-    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization,X-User-Id",
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
 }
-
 
 def _json_default(value):
     """DynamoDB trả số dạng Decimal, json.dumps không tự xử lý được."""
