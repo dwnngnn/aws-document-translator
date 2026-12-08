@@ -1,0 +1,19 @@
+{
+  "resource": "/translate-text",
+  "path": "/translate-text",
+  "httpMethod": "POST",
+  "headers": {
+    "Content-Type": "application/json",
+    "Origin": "http://localhost:5500"
+  },
+  "queryStringParameters": null,
+  "requestContext": {
+    "resourceId": "abc123",
+    "stage": "dev",
+    "requestId": "c6af9ac6-7b61-11e6-9a41-93e8deadbeef",
+    "httpMethod": "POST",
+    "path": "/dev/translate-text"
+  },
+  "body": "{\"text\": \"Hello, how are you today?\\nThis is a test of the document translator.\", \"source_language\": \"en\", \"target_language\": \"vi\"}",
+  "isBase64Encoded": false
+}

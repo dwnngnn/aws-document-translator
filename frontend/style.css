@@ -126,7 +126,13 @@ textarea, .result {
   background: #fff; color: var(--c-dark); border: 1px solid var(--c); border-radius: 8px;
   padding: 6px 14px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
 }
-.dl:hover { background: var(--c-soft); }
+.dl:hover:not(:disabled) { background: var(--c-soft); }
+.dl:disabled { opacity: .55; cursor: not-allowed; }
+.q-err { grid-column: 1 / -1; color: var(--err); font-size: .84rem; overflow-wrap: anywhere; }
+.status-err { color: var(--err); }
+.table-msg { text-align: center; color: var(--muted); padding: 24px 16px; white-space: normal; }
+.table-msg.is-error { color: var(--err); }
+.table-msg .link-btn { margin-left: 8px; }
 
 /* Badge */
 .badge { font-size: .8rem; font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
