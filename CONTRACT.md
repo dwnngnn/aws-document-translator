@@ -35,7 +35,7 @@ Tạo key bằng hàm trong `utils/file_helper.py` (`build_input_key`, `build_in
 
 - S3 event trigger **chỉ cho prefix `input/`** (nếu không sẽ bị lặp vô hạn do file kết quả ghi vào `output/`).
 - DynamoDB: partition key `user_id` (S), sort key `request_id` (S).
-- Định dạng tài liệu hỗ trợ: `txt, html, docx, pptx, xlsx`, tối đa 10 MB (xem `file_helper.py`).
+- Định dạng tài liệu hỗ trợ: `txt, docx`, tối đa 10 MB (xem `file_helper.py`).
 
 ---
 

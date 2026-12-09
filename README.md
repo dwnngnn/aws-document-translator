@@ -13,7 +13,7 @@ AWS Document Translator là dự án dịch văn bản và tài liệu, gồm ba
 - Dịch văn bản đồng bộ; hỗ trợ ngôn ngữ nguồn `auto` và giới hạn 5.000 ký tự.
 - Tạo yêu cầu dịch tài liệu, cấp presigned URL để tải tệp lên S3 và khởi chạy job Amazon Translate khi nhận sự kiện S3.
 - Kiểm tra trạng thái job, cấp presigned URL tải kết quả và lưu lịch sử theo người dùng.
-- Hỗ trợ tệp `.txt`, `.html`, `.docx`, `.pptx`, `.xlsx`, tối đa 10 MB.
+- Hỗ trợ tệp `.txt`, `.docx`, tối đa 10 MB.
 - Cung cấp các API:
 
 | Phương thức | Đường dẫn | Chức năng |
