@@ -16,10 +16,7 @@ OUTPUT_PREFIX = "output"
 # Đuôi file hỗ trợ -> MIME type mà Amazon Translate chấp nhận cho ContentType
 CONTENT_TYPES = {
     "txt": "text/plain",
-    "html": "text/html",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 
 _UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
