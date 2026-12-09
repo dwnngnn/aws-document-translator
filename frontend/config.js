@@ -18,5 +18,5 @@ window.APP_CONFIG = Object.freeze({
   MAX_POLL_CONSECUTIVE_ERRORS: 5,
   MAX_TEXT_CHARS: 5000,
   MAX_FILE_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB (khớp backend/utils/file_helper.py)
-  ALLOWED_EXTENSIONS: Object.freeze(["txt", "html", "docx", "pptx", "xlsx"]),
+  ALLOWED_EXTENSIONS: Object.freeze(["txt", "docx"]),
 });
