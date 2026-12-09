@@ -59,6 +59,23 @@ class StorageService:
             "content_type": response.get("ContentType")
         }
 
+    def get_object_bytes(self, key: str) -> bytes:
+        """Đọc toàn bộ nội dung một object trên S3."""
+        response = self.s3_client.get_object(
+            Bucket=self.bucket_name,
+            Key=key
+        )
+        return response["Body"].read()
+
+    def put_object_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        """Ghi một object lên S3 (dùng để lưu bản dịch vào output/)."""
+        self.s3_client.put_object(
+            Bucket=self.bucket_name,
+            Key=key,
+            Body=data,
+            ContentType=content_type
+        )
+
     def find_translated_file(self, prefix: str) -> Optional[str]:
 
         paginator = self.s3_client.get_paginator("list_objects_v2")
