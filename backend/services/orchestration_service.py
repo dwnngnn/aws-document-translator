@@ -110,15 +110,12 @@ class OrchestrationService:
         file_name = file_helper.safe_name(data.get("file_name"))
         content_type = file_helper.get_content_type(file_name)
         size = int(data.get("file_size_bytes") or 0)
-        source = data.get("source_language") or ""
+        source = data.get("source_language") or "auto"
 
         if not content_type:
             raise ValidationError("Định dạng tệp chưa được hỗ trợ")
         if size <= 0 or size > file_helper.MAX_FILE_SIZE_BYTES:
             raise ValidationError("Dung lượng tệp phải từ 1 byte đến 10 MB")
-        if source in ("", "auto"):
-            # Dịch tài liệu cần chọn cụ thể ngôn ngữ nguồn.
-            raise ValidationError("Dịch tài liệu cần chọn cụ thể ngôn ngữ nguồn")
 
         now = _now()
         request_id = _new_id()
