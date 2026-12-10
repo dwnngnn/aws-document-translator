@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AWS Document Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="wrap header-in">
+      <span class="logo" aria-hidden="true">文A</span>
+      <div>
+        <h1>AWS Document Translator</h1>
+        <p>Dịch văn bản và tài liệu với AWS Serverless &amp; Azure AI Translator</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Thống kê -->
+    <section class="stats" aria-label="Thống kê">
+      <div class="stat"><strong id="statWords">0</strong><span>Từ đã dịch</span></div>
+      <div class="stat"><strong id="statDocs">0</strong><span>Tài liệu đã dịch</span></div>
+    </section>
+
+    <!-- 3 tab -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="text">Dịch văn bản</button>
+      <button class="tab" role="tab" data-tab="document">Dịch tài liệu</button>
+      <button class="tab" role="tab" data-tab="history">Lịch sử dịch</button>
+    </nav>
+
+    <!-- TAB: Dịch văn bản -->
+    <section class="panel active" id="panel-text" data-panel="text">
+      <div class="lang-bar">
+        <label>Ngôn ngữ nguồn
+          <select id="textSrc" class="lang-select"></select>
+        </label>
+        <button class="icon-btn" id="swapLang" title="Đổi ngôn ngữ" aria-label="Đổi ngôn ngữ">⇄</button>
+        <label>Ngôn ngữ đích
+          <select id="textTgt" class="lang-select"></select>
+        </label>
+      </div>
+
+      <div class="cols">
+        <div class="box">
+          <div class="box-head">
+            <span>Văn bản gốc</span>
+            <div class="actions">
+              <button class="link-btn" id="pasteBtn">Dán</button>
+              <button class="link-btn" id="clearBtn">Xóa tất cả</button>
+            </div>
+          </div>
+          <textarea id="srcText" maxlength="5000" placeholder="Nhập hoặc dán văn bản cần dịch..."></textarea>
+          <div class="box-foot"><span id="charCount">0 / 5000 ký tự</span></div>
+        </div>
+
+        <div class="box out">
+          <div class="box-head">
+            <span>Bản dịch</span>
+            <div class="actions"><button class="link-btn" id="copyBtn" disabled>Sao chép</button></div>
+          </div>
+          <div id="result" class="result placeholder">Bản dịch sẽ hiển thị ở đây.</div>
+          <div class="box-foot"><span id="textStatus"></span></div>
+        </div>
+      </div>
+      <button class="btn" id="translateTextBtn">Dịch văn bản</button>
+    </section>
+
+    <!-- TAB: Dịch tài liệu -->
+    <section class="panel" id="panel-document" data-panel="document">
+      <div class="lang-bar">
+        <label>Ngôn ngữ nguồn
+          <select id="docSrc" class="lang-select"></select>
+        </label>
+        <span class="arrow" aria-hidden="true">→</span>
+        <label>Ngôn ngữ đích
+          <select id="docTgt" class="lang-select"></select>
+        </label>
+      </div>
+
+      <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả tệp">
+        <input type="file" id="fileInput" accept=".txt,.docx" hidden>
+        <p class="drop-title">Kéo thả tệp vào đây hoặc <u>chọn từ máy</u></p>
+        <p class="hint">Hỗ trợ .txt, .docx — tối đa 10 MB</p>
+      </div>
+
+      <div class="file-info" id="fileInfo" hidden>
+        <div>
+          <strong id="fileName"></strong>
+          <span id="fileSize"></span>
+        </div>
+        <button class="link-btn" id="removeFile">Bỏ chọn</button>
+      </div>
+      <p class="error" id="fileError" role="alert"></p>
+
+      <button class="btn" id="uploadBtn" disabled>Tải lên và dịch</button>
+
+      <h2 class="sub">Danh sách tài liệu</h2>
+      <ul class="queue" id="queue">
+        <li class="empty">Chưa có tài liệu nào. Chọn tệp để bắt đầu dịch.</li>
+      </ul>
+    </section>
+
+    <!-- TAB: Lịch sử -->
+    <section class="panel" id="panel-history" data-panel="history">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Thời gian</th><th>Loại</th><th>Nội dung</th><th>Ngôn ngữ</th><th>Trạng thái</th><th></th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">AWS Document Translator</footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="config.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -16,10 +16,7 @@ OUTPUT_PREFIX = "output"
 # Đuôi file hỗ trợ -> MIME type mà Amazon Translate chấp nhận cho ContentType
 CONTENT_TYPES = {
     "txt": "text/plain",
-    "html": "text/html",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 
 _UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
@@ -39,7 +36,9 @@ def safe_name(value, default="file") -> str:
     text = text.replace("\\", "/").rsplit("/", 1)[-1]      # bỏ phần đường dẫn nếu có
     text = _UNSAFE_CHARS.sub("_", text.strip())
     text = text.lstrip("._-")                               # không bắt đầu bằng '.', tránh '..'
-    text = text[:_MAX_NAME_LENGTH]
+    if len(text) > _MAX_NAME_LENGTH:                        # cắt tên nhưng GIỮ đuôi file
+        base, dot, ext = text.rpartition(".")
+        text = (base[:_MAX_NAME_LENGTH - len(ext) - 1] + "." + ext) if dot else text[:_MAX_NAME_LENGTH]
     return text or default
 
 

@@ -4,9 +4,15 @@ import boto3
 AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
 S3_BUCKET = os.environ.get("S3_BUCKET", "")
 DYNAMODB_TABLE = os.environ.get("DYNAMODB_TABLE", "TranslationHistory")
-TRANSLATE_ROLE_ARN = os.environ.get("TRANSLATE_ROLE_ARN", "")
 
-dynamodb = boto3.resource(
+# Azure AI Translator
+AZURE_TRANSLATOR_KEY = os.environ.get("AZURE_TRANSLATOR_KEY", "")
+AZURE_TRANSLATOR_REGION = os.environ.get("AZURE_TRANSLATOR_REGION", "")
+AZURE_TRANSLATOR_ENDPOINT = os.environ.get(
+    "AZURE_TRANSLATOR_ENDPOINT", "https://api.cognitive.microsofttranslator.com"
+)
+
+dynamodb = boto3.resource( 
     "dynamodb",
     region_name=AWS_REGION
 )
