@@ -3,7 +3,10 @@ from enum import Enum
 from typing import Optional
 
 AUTO_DETECT = "auto"
-SUPPORTED_LANGUAGES = ("vi", "en", "ja", "ko", "zh", "fr", "de", "es")
+SUPPORTED_LANGUAGES = (
+    "vi", "en", "ja", "ko", "zh", "fr", "de", "es",
+    "th", "id", "ru", "it", "pt", "ar", "hi",
+)
 REQUEST_TYPES = ("TEXT", "DOCUMENT")
 MAX_TEXT_CHARS = 5000
 
@@ -54,10 +57,7 @@ class TranslationRequest:
         if self.target_language not in SUPPORTED_LANGUAGES:
             return self._fail("Ngôn ngữ đích '{}' chưa được hỗ trợ (hỗ trợ: {}).".format(
                 self.target_language, ", ".join(SUPPORTED_LANGUAGES)))
-        if self.source_language == AUTO_DETECT:
-            if self.request_type == "DOCUMENT":
-                return self._fail("Dịch tài liệu cần chọn ngôn ngữ nguồn cụ thể, không dùng 'auto'.")
-        elif self.source_language not in SUPPORTED_LANGUAGES:
+        if self.source_language != AUTO_DETECT and self.source_language not in SUPPORTED_LANGUAGES:
             return self._fail("Ngôn ngữ nguồn '{}' chưa được hỗ trợ.".format(self.source_language))
         if self.source_language == self.target_language:
             return self._fail("Ngôn ngữ nguồn và ngôn ngữ đích không được trùng nhau.")
