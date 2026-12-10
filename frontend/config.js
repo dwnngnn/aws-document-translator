@@ -10,7 +10,7 @@
  * Không lưu AWS credentials hoặc thông tin nhạy cảm tại đây.
  */
 window.APP_CONFIG = Object.freeze({
-  API_BASE_URL: "",
+  API_BASE_URL: "https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com",
   REQUEST_TIMEOUT_MS: 30000,
   UPLOAD_TIMEOUT_MS: 120000,
   POLL_INTERVAL_MS: 3000,
