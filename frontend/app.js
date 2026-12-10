@@ -24,6 +24,13 @@ const LANGS = {
   fr: "Tiếng Pháp",
   de: "Tiếng Đức",
   es: "Tiếng Tây Ban Nha",
+  th: "Tiếng Thái",
+  id: "Tiếng Indonesia",
+  ru: "Tiếng Nga",
+  it: "Tiếng Ý",
+  pt: "Tiếng Bồ Đào Nha",
+  ar: "Tiếng Ả Rập",
+  hi: "Tiếng Hindi",
 };
 const SUPPORTED_LANG_CODES = Object.keys(LANGS).filter((k) => k !== "auto");
 
@@ -141,10 +148,10 @@ function fillLang(sel, withAuto, value) {
   sel.value = value;
 }
 
-// Dịch văn bản hỗ trợ 'auto' cho ngôn ngữ nguồn; dịch tài liệu BẮT BUỘC ngôn ngữ nguồn cụ thể.
+// Cả dịch văn bản và dịch tài liệu đều hỗ trợ 'auto' (Azure AI Translator tự nhận diện ngôn ngữ).
 fillLang($("#textSrc"), true, "auto");
 fillLang($("#textTgt"), false, "en");
-fillLang($("#docSrc"), false, "vi");
+fillLang($("#docSrc"), true, "auto");
 fillLang($("#docTgt"), false, "en");
 
 $("#swapLang").addEventListener("click", () => {
@@ -331,8 +338,8 @@ uploadBtn.addEventListener("click", async () => {
   const sl = $("#docSrc").value;
   const tl = $("#docTgt").value;
 
-  if (!SUPPORTED_LANG_CODES.includes(sl)) {
-    $("#fileError").textContent = "Dịch tài liệu yêu cầu chọn ngôn ngữ nguồn cụ thể.";
+  if (sl !== "auto" && !SUPPORTED_LANG_CODES.includes(sl)) {
+    $("#fileError").textContent = "Ngôn ngữ nguồn không hợp lệ.";
     return;
   }
   if (!SUPPORTED_LANG_CODES.includes(tl)) {
