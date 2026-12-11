@@ -275,7 +275,7 @@ python -c "import os, zipfile; zf = zipfile.ZipFile('backend-deploy.zip', 'w', z
 1. Đường dẫn Console: **Services → Lambda → Functions → Create function**.
 2. Chọn chế độ **`Author from scratch`**.
 3. Nhập thông số:
-   - **Function name**: nhập **`<LAMBDA_NAME>`** *(VD: `aws-document-translator-api-group-4`)*
+   - **Function name**: nhập **aws-document-translator-api-group-4** *(VD: `aws-document-translator-api-group-4`)*
    - **Runtime**: chọn **`Python 3.12`** *(**KHÔNG** chọn `Python 3.15 (preview)`)*
    - **Architecture**: giữ mặc định **`x86_64`**
    - **Permissions** → bấm mở rộng **`▸ Change default execution role`**:
