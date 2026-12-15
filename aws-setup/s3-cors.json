@@ -13,7 +13,7 @@
       "http://127.0.0.1:3000",
       "http://localhost:5500",
       "http://127.0.0.1:5500",
-      "http://aws-doc-translator-web-nhom4-pb.s3-website-us-east-1.amazonaws.com"
+      "http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com"
     ],
     "ExposeHeaders": [
       "ETag"
