@@ -33,12 +33,12 @@ Tài liệu này hướng dẫn chi tiết từng bước triển khai hoàn ch�
 ```mermaid
 flowchart LR
     User["Trình duyệt người dùng"]
-    S3Web["Amazon S3 (Public)<br/>&lt;WEB_BUCKET&gt;<br/>(Static Website Hosting)"]
-    APIGW["Amazon API Gateway<br/>&lt;API_NAME&gt;<br/>(HTTP API)"]
-    Lambda["AWS Lambda<br/>&lt;LAMBDA_NAME&gt;<br/>(Python 3.12)"]
-    S3Doc["Amazon S3 (Private)<br/>&lt;DOCS_BUCKET&gt;<br/>(input/ & output/)"]
+    S3Web["Amazon S3 (Public)<br/>&lt;aws-doc-translator-web-group-4&gt;<br/>(Static Website Hosting)"]
+    APIGW["Amazon API Gateway<br/>&lt;aws-document-translator-http-api-group-4&gt;<br/>(HTTP API)"]
+    Lambda["AWS Lambda<br/>&lt;aws-document-translator-api-group-4&gt;<br/>(Python 3.12)"]
+    S3Doc["Amazon S3 (Private)<br/>&lt;aws-doc-translator-group-4&gt;<br/>(input/ & output/)"]
     AzureTranslate["Azure AI Translator<br/>(Text & Document Translation API - eastasia)"]
-    DDB["Amazon DynamoDB<br/>&lt;DYNAMODB_TABLE&gt;"]
+    DDB["Amazon DynamoDB<br/>&lt;TranslationHistory&gt;"]
     CW["Amazon CloudWatch Logs"]
 
     User -- "1. Tải giao diện web" --> S3Web
@@ -70,16 +70,16 @@ flowchart LR
 
 | Biến thay thế trong hướng dẫn | Dịch vụ / Nền tảng | Giá trị mẫu thực tế (Nhóm 4) | Lưu ý khi bạn tự triển khai |
 | --- | --- | --- | --- |
-| `<ACCOUNT_ID>` | **AWS Account** (`us-east-1`) | `242197677613` | Lấy 12 chữ số Account ID ở góc trên bên phải AWS Console |
-| `<DOCS_BUCKET>` | **Amazon S3 (Tài liệu - Private)** | `aws-doc-translator-n4` | Tên S3 phải duy nhất toàn cầu (thêm MSSV/hậu tố nếu trùng). **Giữ `Block all public access = ON`** |
+| `<ACCOUNT_ID>` | **AWS Account** (`us-east-1`) | `557188483283` | Lấy 12 chữ số Account ID ở góc trên bên phải AWS Console |
+| `<DOCS_BUCKET>` | **Amazon S3 (Tài liệu - Private)** | `aws-doc-translator-group-4` | Tên S3 phải duy nhất toàn cầu (thêm MSSV/hậu tố nếu trùng). **Giữ `Block all public access = ON`** |
 | `<DYNAMODB_TABLE>` | **Amazon DynamoDB** | `TranslationHistory` | Partition key: `user_id` (`String`), Sort key: `request_id` (`String`) |
-| `LabRole` | **AWS IAM Role** | `arn:aws:iam::242197677613:role/LabRole` | Có sẵn trong AWS Academy Lab, chỉ dùng làm **Execution Role cho Lambda** |
+| `LabRole` | **AWS IAM Role** | `arn:aws:iam::557188483283:role/LabRole` | Có sẵn trong AWS Academy Lab, chỉ dùng làm **Execution Role cho Lambda** |
 | `<LAMBDA_NAME>` | **AWS Lambda** | `aws-document-translator-api-group-4` | Runtime **`Python 3.12`**, Handler `lambda_function.lambda_handler`, Timeout `30s`, RAM `256 MB` |
 | `<API_NAME>` | **Amazon API Gateway** | `aws-document-translator-http-api-group-4` | Loại **HTTP API**, nối 5 routes + bật CORS |
-| `<INVOKE_URL>` | **Invoke URL của API Gateway** | `https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com` | Tự sinh sau khi tạo API Gateway (lấy tại **Stages → `$default`**, **bỏ dấu `/` ở cuối**) |
-| `<WEB_BUCKET>` | **Amazon S3 (Frontend - Public)** | `aws-doc-translator-web-nhom4-pb` | **Tạo bucket riêng khác `<DOCS_BUCKET>`**, bật Static Website Hosting (`index.html`) |
-| `<WEB_ENDPOINT>` | **URL Website Frontend S3** | `http://aws-doc-translator-web-nhom4-pb.s3-website-us-east-1.amazonaws.com` | Lấy tại `<WEB_BUCKET>` → **Properties → Static website hosting** (cuối trang) |
-| **CloudWatch Logs** | **Amazon CloudWatch** | `/aws/lambda/<LAMBDA_NAME>` | Tự động tạo khi Lambda chạy lần đầu |
+| `<INVOKE_URL>` | **Invoke URL của API Gateway** | `https://zmhz552mhl.execute-api.us-east-1.amazonaws.com` | Tự sinh sau khi tạo API Gateway (lấy tại **Stages → `$default`**, **bỏ dấu `/` ở cuối**) |
+| `<WEB_BUCKET>` | **Amazon S3 (Frontend - Public)** | `aws-doc-translator-web-group-4` | **Tạo bucket riêng khác `<DOCS_BUCKET>`**, bật Static Website Hosting (`index.html`) |
+| `<WEB_ENDPOINT>` | **URL Website Frontend S3** | `http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com` | Lấy tại `<WEB_BUCKET>` → **Properties → Static website hosting** (cuối trang) |
+| **CloudWatch Logs** | **Amazon CloudWatch** | `/aws/lambda/aws-document-translator-api-group-4` | Tự động tạo khi Lambda chạy lần đầu |
 | **Azure AI Translator** | **Microsoft Azure (`eastasia`)** | `aws-document-translator-api-n4` | Text Endpoint: `https://api.cognitive.microsofttranslator.com/`<br/>Document Endpoint: `https://aws-document-translator-api-n4.cognitiveservices.azure.com/` |
 
 > **Cảnh báo quan trọng về môi trường AWS Academy Lab & Giải pháp Azure AI Translator:**
@@ -101,7 +101,7 @@ Mở đúng phiên **AWS Academy Learner Lab**, ghi lại **`<ACCOUNT_ID>`**, x�
 3. Nhấn vào chữ **AWS** để mở **AWS Management Console**.
 4. Ở góc trên bên phải Console:
    - Đảm bảo Region là **`US East (N. Virginia) us-east-1`**.
-   - Bấm vào tên tài khoản ở góc phải, sao chép **`<ACCOUNT_ID>`** (12 chữ số, VD: `242197677613`) ra Notepad.
+   - Bấm vào tên tài khoản ở góc phải, sao chép **`<ACCOUNT_ID>`** ra Notepad.
 5. Mở kiểm tra nhanh 5 dịch vụ AWS cần dùng: **S3**, **DynamoDB**, **IAM → Roles (`LabRole`)**, **Lambda**, **API Gateway** *(không cần quyền Amazon Translate vì đã chuyển sang Azure AI Translator API)*.
 
 ### Cách kiểm tra kết quả
@@ -116,20 +116,20 @@ Mở đúng phiên **AWS Academy Learner Lab**, ghi lại **`<ACCOUNT_ID>`**, x�
 ## 3. Giai đoạn 2: Tạo và cấu hình S3 Bucket lưu tài liệu
 
 ### Mục đích
-Tạo S3 Bucket riêng tư **`<DOCS_BUCKET>`** (VD: `aws-doc-translator-n4`) để lưu tệp người dùng tải lên (`input/`) và kết quả dịch (`output/`), đồng thời cấu hình S3 CORS cho trình duyệt upload/download trực tiếp bằng Presigned URL.
+Tạo S3 Bucket riêng tư **`aws-doc-translator-group-4`** để lưu tệp người dùng tải lên (`input/`) và kết quả dịch (`output/`), đồng thời cấu hình S3 CORS cho trình duyệt upload/download trực tiếp bằng Presigned URL.
 
-### Bước 2.1: Tạo S3 Bucket tài liệu (`<DOCS_BUCKET>`)
+### Bước 2.1: Tạo S3 Bucket tài liệu (`aws-doc-translator-group-4`)
 1. Đường dẫn Console: **Services → S3 → Buckets → Create bucket**.
 2. Nhập thông số:
    - **AWS Region**: `US East (N. Virginia) us-east-1`
    - **Bucket type**: `General purpose`
-   - **Bucket name**: nhập **`<DOCS_BUCKET>`** *(VD: `aws-doc-translator-n4` — nếu báo tên đã tồn tại trên toàn cầu thì thêm hậu tố/MSSV, rồi ghi nhớ chính xác tên này)*
+   - **Bucket name**: nhập **`aws-doc-translator-group-4`** 
    - **Object Ownership**: `ACLs disabled (recommended)`
    - **Block Public Access**: **Giữ nguyên tích chọn `Block all public access`** *(tài liệu người dùng bắt buộc giữ Private)*.
 3. Nhấn **Create bucket**.
 
-### Bước 2.2: Cấu hình S3 CORS cho `<DOCS_BUCKET>`
-1. Mở bucket **`<DOCS_BUCKET>`** → tab **Permissions**.
+### Bước 2.2: Cấu hình S3 CORS cho `aws-doc-translator-group-4`
+1. Mở bucket **`aws-doc-translator-group-4`** → tab **Permissions**.
 2. Cuộn xuống **tận cùng bên dưới** mục **Cross-origin resource sharing (CORS)** → nhấn **Edit**.
 3. Dán JSON (khớp [aws-setup/s3-cors.json](file:///c:/TaiLieu/Cloud/aws-document-translator/aws-setup/s3-cors.json), dùng `"AllowedHeaders": ["*"]` để không bị chặn `Content-Type` hay các header `x-amz-*`):
 
@@ -158,24 +158,20 @@ Tạo S3 Bucket riêng tư **`<DOCS_BUCKET>`** (VD: `aws-doc-translator-n4`) đ�
 ]
 ```
 
-> **Lưu ý:** Sau khi triển khai Frontend ở Giai đoạn 9, bắt buộc quay lại bước này thêm **`<WEB_ENDPOINT>`** (VD: `"http://aws-doc-translator-web-nhom4-pb.s3-website-us-east-1.amazonaws.com"`) vào `AllowedOrigins`.
+> **Lưu ý:** Sau khi triển khai Frontend ở Giai đoạn 9, bắt buộc quay lại bước này thêm **`http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com`** vào `AllowedOrigins`.
 
 4. Nhấn **Save changes**.
 
 ### Cách kiểm tra kết quả
-- Bucket **`<DOCS_BUCKET>`** ở Region `us-east-1`, **Block all public access = On**, mục **CORS** lưu thành công.
+- Bucket **`aws-doc-translator-group-4`** ở Region `us-east-1`, **Block all public access = On**, mục **CORS** lưu thành công.
 
-### Lỗi thường gặp & cách khắc phục
-- **Bucket with the same name already exists**: Thêm mã số sinh viên hoặc hậu tố riêng vào tên bucket và ghi nhớ tên **`<DOCS_BUCKET>`** mới để nhập vào biến `S3_BUCKET` ở Giai đoạn 5.
 
----
-
-## 4. Giai đoạn 3: Tạo (hoặc tạo lại) bảng DynamoDB
+## 4. Giai đoạn 3: Tạo bảng DynamoDB
 
 ### Mục đích
-Tạo bảng **`<DYNAMODB_TABLE>`** (mặc định `TranslationHistory`) lưu toàn bộ yêu cầu dịch văn bản, dịch tài liệu, trạng thái xử lý và kết quả (theo [aws-setup/dynamodb-schema.md](file:///c:/TaiLieu/Cloud/aws-document-translator/aws-setup/dynamodb-schema.md)).
+Tạo bảng **`TranslationHistory`** lưu toàn bộ yêu cầu dịch văn bản, dịch tài liệu, trạng thái xử lý và kết quả (theo [aws-setup/dynamodb-schema.md].
 
-### Bước 3.1: Kiểm tra Region và xóa bảng cũ (nếu cần tạo lại)
+### Bước 3.1: Kiểm tra Region và xóa bảng cũ 
 1. Kiểm tra góc trên bên phải AWS Console đang ở **`US East (N. Virginia) us-east-1`**.
 2. Đường dẫn Console: **Services → DynamoDB → Tables**.
 3. Nếu đã tạo bảng trước đó bị sai tên key hoặc kiểu dữ liệu:
@@ -184,7 +180,7 @@ Tạo bảng **`<DYNAMODB_TABLE>`** (mặc định `TranslationHistory`) lưu to
 ### Bước 3.2: Tạo mới bảng DynamoDB
 1. Nhấn **Create table**.
 2. Nhập chính xác các thông số (phân biệt chữ hoa/thường):
-   - **Table name**: `TranslationHistory` *(nếu đổi tên thì **bắt buộc** nhập đúng tên đó vào biến `DYNAMODB_TABLE` ở Giai đoạn 5)*
+   - **Table name**: `TranslationHistory` 
    - **Partition key**: `user_id` — kiểu **`String`**
    - **Sort key**: `request_id` — kiểu **`String`**
 3. **Table settings**:
@@ -212,26 +208,17 @@ aws dynamodb create-table \
    - **Sort key**: `request_id (String)`
 3. Nhấn **Explore table items** để xác nhận đọc được bảng bình thường.
 
-### Lỗi thường gặp & cách khắc phục
-- **Lỗi `User: arn:aws:sts::<ACCOUNT_ID>:assumed-role/voclabs/... is not authorized to perform: dynamodb:CreateTable`**:
-  - Nguyên nhân: Bản Lab đang mở (ví dụ *Cloud Web Application Builder*) không cấp quyền tạo bảng DynamoDB cho tài khoản `voclabs`.
-  - Khắc phục: Chuyển sang **AWS Academy Learner Lab**.
-- **Lỗi `ResourceNotFoundException` khi Lambda gọi `PutItem`**:
-  - Nguyên nhân: Chưa tạo bảng DynamoDB, hoặc tạo sai Region (`us-east-1`), hoặc sai tên bảng so với biến `DYNAMODB_TABLE` của Lambda.
-
----
 
 ## 5. Giai đoạn 4: Kiểm tra và lấy `LabRole` có sẵn của AWS Academy
 
 ### Mục đích
-AWS Academy Lab đã tạo sẵn role **`LabRole`** và **khóa cứng quyền tạo/sửa IAM Role**. Với kiến trúc mới sử dụng **Azure AI Translator API**, ta **không còn cần** dùng `LabRole` làm `TRANSLATE_ROLE_ARN` cho Amazon Translate. **`LabRole` hiện tại chỉ cần đóng vai trò duy nhất là Execution Role cho AWS Lambda** (`<LAMBDA_NAME>`) để thao tác với S3, DynamoDB và CloudWatch Logs.
+AWS Academy Lab đã tạo sẵn role **`LabRole`** và **khóa cứng quyền tạo/sửa IAM Role**. Với kiến trúc mới sử dụng **Azure AI Translator API**, ta **không còn cần** dùng `LabRole` làm `TRANSLATE_ROLE_ARN` cho Amazon Translate. **`LabRole` hiện tại chỉ cần đóng vai trò duy nhất là Execution Role cho AWS Lambda** (`aws-document-translator-api-group-4`) để thao tác với S3, DynamoDB và CloudWatch Logs.
 
 ### Các bước thực hiện
 1. Đường dẫn Console: **Services → IAM → Roles**.
 2. Tìm và mở **`LabRole`**.
 3. Tại mục **Summary**, kiểm tra thông tin **ARN** của `LabRole`:
-   - Định dạng: `arn:aws:iam::<ACCOUNT_ID>:role/LabRole`
-   - Ví dụ: `arn:aws:iam::242197677613:role/LabRole`
+   - Định dạng: `arn:aws:iam::557188483283:role/LabRole`
 4. Kiểm tra tab **Permissions**:
    - Bấm dấu **`+`** bên cạnh các policy (`VocLabPolicy1/2/3`...) để xác nhận `LabRole` có các quyền phục vụ Lambda: **`s3:*`**, **`dynamodb:*`**, và **`logs:*`**.
    - **Không còn phụ thuộc** vào quyền `translate:*` hay `comprehend:*`.
@@ -242,12 +229,6 @@ AWS Academy Lab đã tạo sẵn role **`LabRole`** và **khóa cứng quyền t
 ### Cách kiểm tra kết quả
 - Đã xác nhận `LabRole` tồn tại, có quyền `s3:*`, `dynamodb:*`, `logs:*` và có `"lambda.amazonaws.com"` trong Trust relationships.
 
-### Lỗi thường gặp & cách khắc phục
-- **Lỗi `Access denied for iam:AttachRolePolicy ... with an explicit deny` (cả SCP `Root` lẫn Identity-based policy)**:
-  - Nguyên nhân: Hệ thống AWS Academy **khóa cứng hoàn toàn** không cho sinh viên tự gắn thêm policy (như `TranslateFullAccess`) vào `LabRole`.
-  - Khắc phục: **Không cần cố gắn thêm policy bằng tay**. Vì dịch vụ dịch thuật đã chuyển sang gọi **Azure AI Translator REST API** qua HTTPS từ bên trong Lambda, `LabRole` mặc định đã đủ quyền chạy toàn bộ hệ thống.
-
----
 
 ## 6. Giai đoạn 5: Đóng gói Backend & Triển khai AWS Lambda (Python 3.12)
 
@@ -283,10 +264,10 @@ python -c "import os, zipfile; zf = zipfile.ZipFile('backend-deploy.zip', 'w', z
      - **Existing role**: chọn **`LabRole`**.
 4. Nhấn **Create function**.
 
-> **Lưu ý khi trong tài khoản có nhiều hàm Lambda (cũ & mới):** Không đụng vào 2 hàm hệ thống của Lab (`ModLabRole`, `MainMonitoringFunction`). Nếu trước đó đã có 1 hàm Lambda cũ (VD: `aws-document-translator-api-n4`), hãy ghi nhớ rõ tên **`<LAMBDA_NAME>`** mới để nối nhất quán cả **API Gateway** lẫn **S3 Trigger** vào đúng 1 hàm duy nhất.
+> **Lưu ý khi trong tài khoản có nhiều hàm Lambda (cũ & mới):** Không đụng vào 2 hàm hệ thống của Lab (`ModLabRole`, `MainMonitoringFunction`). Nếu trước đó đã có 1 hàm Lambda cũ (VD: `aws-document-translator-api-n4`), hãy ghi nhớ rõ tên **`aws-document-translator-api-group-4`** mới để nối nhất quán cả **API Gateway** lẫn **S3 Trigger** vào đúng 1 hàm duy nhất.
 
 ### Bước 5.3: Upload `backend-deploy.zip`
-1. Trong trang hàm **`<LAMBDA_NAME>`** → tab **Code**.
+1. Trong trang hàm **`aws-document-translator-api-group-4`** → tab **Code**.
 2. Nhấn **Upload from** → **`.zip file`** → chọn `backend-deploy.zip` → nhấn **Save**.
 3. Kiểm tra cây thư mục bên trái phải thấy ngay `lambda_function.py`, `models/`, `services/`, `utils/`.
 
@@ -304,10 +285,10 @@ python -c "import os, zipfile; zf = zipfile.ZipFile('backend-deploy.zip', 'w', z
 
 | Key | Value (thay phần `<...>` theo tài nguyên của bạn) |
 | :--- | :--- |
-| `S3_BUCKET` | **`<DOCS_BUCKET>`** *(VD: `aws-doc-translator-n4` — **TUYỆT ĐỐI KHÔNG** điền nhầm tên bucket Web `<WEB_BUCKET>`!)* |
-| `DYNAMODB_TABLE` | **`<DYNAMODB_TABLE>`** *(mặc định: `TranslationHistory`)* |
+| `S3_BUCKET` | **`aws-doc-translator-group-4`** |
+| `DYNAMODB_TABLE` | **`TranslationHistory`** |
 | `CORS_ORIGIN` | `*` |
-| `AZURE_TRANSLATOR_KEY` | `<AZURE_TRANSLATOR_KEY>` |
+| `AZURE_TRANSLATOR_KEY` | `<AZURE_TRANSLATOR_KEY>` (ẨN) |
 | `AZURE_TRANSLATOR_REGION` | `eastasia` |
 | `AZURE_TEXT_ENDPOINT` | `https://api.cognitive.microsofttranslator.com/` |
 | `AZURE_DOC_ENDPOINT` | `https://aws-document-translator-api-n4.cognitiveservices.azure.com/` |
@@ -317,9 +298,9 @@ python -c "import os, zipfile; zf = zipfile.ZipFile('backend-deploy.zip', 'w', z
 3. Nhấn **Save**.
 
 ### Bước 5.6: Cấu hình S3 Event Trigger (chỉ cho prefix `input/`)
-1. Ở sơ đồ **Function overview** của **`<LAMBDA_NAME>`** → nhấn **+ Add trigger**.
+1. Ở sơ đồ **Function overview** của **`aws-document-translator-api-group-4`** → nhấn **+ Add trigger**.
 2. Chọn **S3** và nhập:
-   - **Bucket**: chọn **`<DOCS_BUCKET>`** *(VD: `aws-doc-translator-n4`)*
+   - **Bucket**: chọn **`aws-doc-translator-group-4`** 
    - **Event types**: **`All object create events`**
    - **Prefix**: **`input/`** *(BẮT BUỘC nhập đúng `input/` để tránh vòng lặp vô hạn khi Lambda ghi tệp kết quả vào `output/`)*
    - **Suffix**: để trống
@@ -332,38 +313,9 @@ python -c "import os, zipfile; zf = zipfile.ZipFile('backend-deploy.zip', 'w', z
 3. Kết quả thành công:
    - `statusCode: 200`
    - `body` có `"success": true` và bản dịch tiếng Việt thật từ Azure AI Translator trong `"translated_text"`.
-   - Kiểm tra **DynamoDB → Tables → `<DYNAMODB_TABLE>` → Explore table items** thấy có 1 bản ghi mới.
+   - Kiểm tra **DynamoDB → Tables → `TranslationHistory` → Explore table items** thấy có 1 bản ghi mới.
 
-### Lỗi thường gặp & cách khắc phục (Giai đoạn 5)
-- **Lỗi khi Add S3 Trigger: `Configuration is ambiguously defined. Cannot have overlapping suffixes in two rules if the prefixes are overlapping for the same event type`**:
-  - Nguyên nhân: Trên bucket **`<DOCS_BUCKET>`** đã tồn tại sẵn 1 Event Notification rule trùng prefix `input/` (từ lần tạo trước hoặc đang trỏ vào hàm Lambda cũ).
-  - Khắc phục: Vào **S3 → `<DOCS_BUCKET>` → Properties → Event notifications**:
-    - Nếu rule đã trỏ đúng vào **`<LAMBDA_NAME>`** với prefix `input/` → đã có sẵn, không cần tạo lại.
-    - Nếu trỏ vào hàm Lambda cũ → tích chọn rule cũ → bấm **Delete** → quay lại tạo trigger cho **`<LAMBDA_NAME>`**.
-- **Lỗi khi Add S3 Trigger: `Unable to validate the following destination configurations`**:
-  - Nguyên nhân: Lambda chưa kịp cấp/đồng bộ quyền **Resource-based policy** cho `s3.amazonaws.com` (hoặc bucket và Lambda khác Region).
-  - Khắc phục chắc chắn 100% (2 bước):
-    1. Vào **Lambda → `<LAMBDA_NAME>` → Configuration → Permissions → Resource-based policy statements → Add permissions**:
-       - Chọn **AWS service** → Service: **`S3`**
-       - **Statement ID**: `allow-s3-trigger`
-       - **Source account**: **`<ACCOUNT_ID>`** *(VD: `242197677613`)*
-       - **Source ARN**: `arn:aws:s3:::<DOCS_BUCKET>` *(**KHÔNG** có `/*` ở cuối)*
-       - **Action**: `lambda:InvokeFunction` → bấm **Save**.
-    2. Vào **S3 → `<DOCS_BUCKET>` → Properties → Event notifications → Create event notification**:
-       - **Event name**: `trigger-translate-input`, **Prefix**: `input/`
-       - **Event types**: dưới mục *Object creation*, tích duy nhất **`All object create events`** *(nếu quên tích sẽ báo `You must choose one or more event types`; để trống tất cả mục bên dưới)*
-       - **Destination**: chọn **Lambda function** → chọn **`<LAMBDA_NAME>`** → bấm **Save changes**.
-- **Lỗi `Write-Progress : Win32 internal error "Access is denied" 0x5` khi chạy `Compress-Archive`**:
-  - Khắc phục: Thêm `$ProgressPreference = 'SilentlyContinue'` trước lệnh hoặc dùng lệnh Python ở Bước 5.1.
-- **Nhận `statusCode: 500` với `"message": "Lỗi hệ thống, vui lòng thử lại sau"`**:
-  - Kéo xuống mở khung **`Log output`** (hoặc tab **Monitor → View CloudWatch logs → Log stream mới nhất**) để xem lỗi thật:
-    - **`HTTP Error 401: Unauthorized`**: Kiểm tra lại `AZURE_TRANSLATOR_KEY` và `AZURE_TRANSLATOR_REGION = eastasia`.
-    - **`HTTP Error 404: Not Found` / Endpoint**: Kiểm tra đúng URL của `AZURE_TEXT_ENDPOINT` và `AZURE_DOC_ENDPOINT`.
-    - **`ResourceNotFoundException ... PutItem`**: Bảng DynamoDB chưa tạo hoặc sai tên biến `DYNAMODB_TABLE`.
-- **Lỗi `Unable to import module 'lambda_function'`**:
-  - Do nén sai cấu trúc ZIP (chứa thư mục `backend/` bọc ngoài) → nén lại đúng lệnh ở Bước 5.1.
 
----
 
 ## 7. Giai đoạn 6: Cấu hình và kiểm tra kết nối Azure AI Translator API
 
@@ -373,7 +325,7 @@ Hiểu cơ chế AWS Lambda gọi sang **Azure AI Translator REST API** (Region 
 ### Cơ chế kết nối từ AWS Lambda tới Azure AI Translator
 - Thay vì gọi SDK `boto3.client("translate")` (bị chặn trên AWS Academy Lab), hàm AWS Lambda sử dụng thư viện chuẩn của Python là **`urllib.request`** để gửi HTTPS REST request trực tiếp tới Azure AI Translator mà không cần cài thêm thư viện ngoài.
 - Mọi request gửi tới Azure bắt buộc kèm theo **2 HTTP Headers**:
-  - `Ocp-Apim-Subscription-Key: <AZURE_TRANSLATOR_KEY>`
+  - `Ocp-Apim-Subscription-Key: <AZURE_TRANSLATOR_KEY>` ( ẨN )
   - `Ocp-Apim-Subscription-Region: eastasia`
 - **Ưu điểm nổi bật**: Azure AI Translator **tự động hỗ trợ nhận diện ngôn ngữ (`auto`)** cho cả dịch văn bản và dịch tài liệu ngay trong cùng một lời gọi API (chỉ cần bỏ qua tham số `from`), không cần gọi thêm dịch vụ **Amazon Comprehend** (`comprehend:DetectDominantLanguage`) như trên AWS.
 
@@ -417,7 +369,7 @@ Invoke-RestMethod `
 - **Kết quả mong đợi**: Trả về danh sách các định dạng tài liệu được Azure hỗ trợ (`.txt`, `.docx`, ...), xác nhận kết nối và Key hợp lệ.
 
 ### Bước 6.3: Kiểm tra chế độ `auto` trong AWS Lambda Console
-1. Trong **Lambda → `<LAMBDA_NAME>` → tab Test**, đổi `"source_language": "en"` thành `"source_language": "auto"` rồi nhấn **Test**.
+1. Trong **Lambda → `aws-document-translator-api-group-4` → tab Test**, đổi `"source_language": "en"` thành `"source_language": "auto"` rồi nhấn **Test**.
 2. Kết quả mong đợi: Trả về `statusCode: 200`, tự động phát hiện ngôn ngữ nguồn và trả về bản dịch chính xác mà không còn gặp lỗi thiếu quyền Amazon Comprehend.
 
 ---
@@ -425,16 +377,16 @@ Invoke-RestMethod `
 ## 8. Giai đoạn 7: Tạo API Gateway và kết nối Lambda
 
 ### Mục đích
-Tạo HTTP API công khai (HTTPS) để trình duyệt gọi vào 5 API của hàm Lambda **`<LAMBDA_NAME>`**.
+Tạo HTTP API công khai (HTTPS) để trình duyệt gọi vào 5 API của hàm Lambda **`aws-document-translator-api-group-4`**.
 
 ### Bước 7.1: Tạo HTTP API
 1. Đường dẫn Console: **Services → API Gateway → Create API**.
 2. Ở mục **HTTP API**, nhấn **Build**.
 3. **Bước 1 (Integrations)**:
-   - Nhấn **Add integration** → **Lambda** → chọn **`<LAMBDA_NAME>`** *(VD: `aws-document-translator-api-group-4`)* ở `us-east-1`.
-   - **API name**: nhập **`<API_NAME>`** *(VD: `aws-document-translator-http-api-group-4`)*.
+   - Nhấn **Add integration** → **Lambda** → chọn **`aws-document-translator-api-group-4`** ở `us-east-1`.
+   - **API name**: nhập **`aws-document-translator-http-api-group-4`**.
    - Nhấn **Next**.
-4. **Bước 2 (Configure routes)**: Thêm đủ **5 routes** trỏ về **`<LAMBDA_NAME>`** *(giữ nguyên chữ `{id}`, KHÔNG điền Account ID vào trong dấu ngoặc nhọn)*:
+4. **Bước 2 (Configure routes)**: Thêm đủ **5 routes** trỏ về **`aws-document-translator-api-group-4`** *(giữ nguyên chữ `{id}`, KHÔNG điền Account ID vào trong dấu ngoặc nhọn)*:
    - `POST` — `/translate-text`
    - `POST` — `/documents/upload-url`
    - `GET` — `/requests/{id}/status`
@@ -445,15 +397,14 @@ Tạo HTTP API công khai (HTTPS) để trình duyệt gọi vào 5 API của h�
    - **Stage name**: **`$default`** (bật **Auto-deploy = Enabled**).
    - Nhấn **Next** → **Create**.
 
-### Bước 7.2: Lấy `<INVOKE_URL>` và kiểm thử API
+### Bước 7.2: Lấy `https://zmhz552mhl.execute-api.us-east-1.amazonaws.com` và kiểm thử API
 1. Ở menu bên trái, vào **Deploy → Stages**:
-   - Nếu đã có stage `$default` → sao chép **Invoke URL** (VD: `https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com`, **bỏ dấu `/` ở cuối**).
+   - Nếu đã có stage `$default` → sao chép **[Invoke URL](https://zmhz552mhl.execute-api.us-east-1.amazonaws.com)** 
    - Nếu góc trên bên phải đang hiện `Stage: -` (chưa có stage) → bấm **Create** → đặt tên `$default` → bật **Automatic deployment** → **Create**.
-2. Test nhanh bằng PowerShell *(thay `<INVOKE_URL>` bằng URL thật của bạn)*:
+2. Test nhanh bằng PowerShell:
 
 ```powershell
-# Thay <INVOKE_URL> bằng URL thực tế (VD: https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com)
-$API_URL = "<INVOKE_URL>"
+$API_URL = "https://zmhz552mhl.execute-api.us-east-1.amazonaws.com"
 
 Invoke-RestMethod -Method Get -Uri "$API_URL/history" -Headers @{ "X-User-Id" = "nhom4-test" }
 
@@ -463,14 +414,6 @@ Invoke-RestMethod -Method Post -Uri "$API_URL/translate-text" -ContentType "appl
 
 - **Kết quả mong đợi**: Cả 2 lệnh trả về `success: True`, `message: Success`, lệnh thứ 2 có `status: COMPLETED` và `translated_text`.
 
-### Lỗi thường gặp & cách khắc phục (Giai đoạn 7)
-- **Không chắc API Gateway đang gọi hàm Lambda nào (khi có nhiều hàm Lambda)**:
-  - Vào **API Gateway → `<API_NAME>` → Develop → Integrations** → bấm vào `POST /translate-text` → xem **Integration target** bên phải; hoặc mở Lambda nhìn sơ đồ **Function overview** xem có khối **API Gateway** nối vào không.
-- **Lỗi `Action: apigateway:PUT ... no identity-based policy allows the action`**:
-  - Chuyển sang **AWS Academy Learner Lab**.
-- **HTTP 404 `{"message": "Not Found"}`**: Kiểm tra lại chính tả 5 routes hoặc kiểm tra đã tạo/deploy stage `$default` chưa.
-
----
 
 ## 9. Giai đoạn 8: Cấu hình và xác minh CORS
 
@@ -478,7 +421,7 @@ Invoke-RestMethod -Method Post -Uri "$API_URL/translate-text" -ContentType "appl
 Cho phép trình duyệt gửi request kèm header `Content-Type`, `Authorization`, `X-User-Id` tới API Gateway mà không bị chặn CORS.
 
 ### Bước 8.1: Cấu hình CORS trên API Gateway
-1. Mở **API Gateway → `<API_NAME>` → Develop → CORS → Configure**.
+1. Mở **API Gateway → `aws-document-translator-http-api-group-4` → Develop → CORS → Configure**.
 2. Cấu hình chính xác từng mục *(lưu ý rất quan trọng: phải bấm nút **`Add`** bên cạnh mỗi ô nhập!)*:
    - **Access-Control-Allow-Origin**: gõ `*` → bấm **`Add`** *(phải thấy thẻ `*` hiện ra bên dưới)*.
    - **Access-Control-Allow-Headers**: gõ **`*`** → bấm **`Add`** *(khuyên dùng `*`; nếu nhập từng tên `content-type`, `authorization`, `x-user-id` thì **PHẢI nhập từng cái và bấm `Add` thành 3 thẻ riêng**, tuyệt đối không gõ chung 1 chuỗi có dấu phẩy!)*.
@@ -491,8 +434,7 @@ Cho phép trình duyệt gửi request kèm header `Content-Type`, `Authorizatio
 *(Dùng cờ `-UseBasicParsing` để PowerShell 5.1 không hiện cảnh báo bảo mật `[Y] Yes [N] No`)*:
 
 ```powershell
-# Thay <INVOKE_URL> bằng URL thực tế (VD: https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com)
-$res = Invoke-WebRequest -UseBasicParsing -Method Options -Uri "<INVOKE_URL>/translate-text" -Headers @{
+$res = Invoke-WebRequest -UseBasicParsing -Method Options -Uri "https://zmhz552mhl.execute-api.us-east-1.amazonaws.com/translate-text" -Headers @{
   "Origin" = "http://localhost:5500"
   "Access-Control-Request-Method" = "POST"
   "Access-Control-Request-Headers" = "content-type,x-user-id"
@@ -502,35 +444,26 @@ $res.Headers
 ```
 - **Kết quả mong đợi**: `StatusCode` là **`204`** (hoặc `200`) và trong `Headers` có `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods`, `Access-Control-Allow-Headers`.
 
-### Lỗi thường gặp & cách khắc phục (Giai đoạn 8)
-- **`OPTIONS` báo `404 {"message":"Not Found"}` hoặc web báo `Không thể kết nối tới máy chủ API. Vui lòng kiểm tra mạng, API_BASE_URL và cấu hình CORS`**:
-  - Nguyên nhân 1: Nhập gộp `content-type, authorization, x-user-id` thành **1 thẻ duy nhất** trong `Access-Control-Allow-Headers` → Xóa thẻ đó, đổi thành `*` rồi bấm **Add** → **Save**.
-  - Nguyên nhân 2: Gõ `*` vào `Access-Control-Allow-Origin` nhưng quên bấm nút **`Add`** trước khi bấm **Save**.
-  - Nguyên nhân 3: Quên bấm nút **Deploy** (góc trên bên phải) khi Auto-deploy đang tắt.
-- **PowerShell hỏi `Security Warning: Script Execution Risk ... [Y] Yes [N] No`**:
-  - Gõ **`Y`** rồi Enter, hoặc thêm cờ `-UseBasicParsing` như lệnh mẫu ở trên.
-
----
 
 ## 10. Giai đoạn 9: Triển khai Frontend
 
-### Phương án 1 (Khuyên dùng): S3 Static Website Hosting (tạo 1 Bucket riêng khác `<DOCS_BUCKET>`)
+### Phương án S3 Static Website Hosting (tạo 1 Bucket riêng khác `aws-doc-translator-group-4`)
 
 > **Tại sao phải tạo 2 S3 Bucket riêng?**
-> - `<DOCS_BUCKET>` (VD: `aws-doc-translator-n4`): **Private** — chứa tài liệu mật của người dùng.
-> - `<WEB_BUCKET>` (VD: `aws-doc-translator-web-nhom4-pb`): **Public** — chỉ chứa 5 file giao diện tĩnh (`index.html`, `style.css`, `config.js`, `api.js`, `app.js`).
+> - `aws-doc-translator-group-4` : **Private** — chứa tài liệu mật của người dùng.
+> - `aws-doc-translator-web-group-4` : **Public** — chỉ chứa 5 file giao diện tĩnh (`index.html`, `style.css`, `config.js`, `api.js`, `app.js`).
 
 1. **Services → S3 → Create bucket**:
    - **Region**: `us-east-1`
-   - **Bucket name**: nhập **`<WEB_BUCKET>`** *(VD: `aws-doc-translator-web-nhom4-pb` — phải duy nhất toàn cầu)*
+   - **Bucket name**: nhập **`aws-doc-translator-web-group-4`** 
    - **Block Public Access**:
      - **Bỏ tích cả 5 ô phía trên** (`Block all public access` và 4 ô con).
      - **Chỉ tích duy nhất ô xác nhận màu vàng cuối cùng**: `☑ I acknowledge that the current settings might result in this bucket and the objects within becoming public.`
    - Nhấn **Create bucket**.
-2. Mở bucket **`<WEB_BUCKET>`** → tab **Properties** → cuộn xuống **tận cùng bên dưới** mục **Static website hosting → Edit**:
+2. Mở bucket **`aws-doc-translator-web-group-4`** → tab **Properties** → cuộn xuống **tận cùng bên dưới** mục **Static website hosting → Edit**:
    - Chọn **Enable** → **Host a static website** → **Index document**: `index.html`, **Error document**: `index.html` → **Save changes**.
-   - Kéo xuống lại mục **Static website hosting** (cuối tab Properties) để sao chép **Bucket website endpoint** (`<WEB_ENDPOINT>`, VD: `http://aws-doc-translator-web-nhom4-pb.s3-website-us-east-1.amazonaws.com`).
-3. Tab **Permissions → Bucket policy → Edit** *(thay `<WEB_BUCKET>` bằng tên bucket web bạn vừa tạo)*:
+   - Kéo xuống lại mục **Static website hosting** (cuối tab Properties) để sao chép **Bucket website endpoint** (`http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com`).
+3. Tab **Permissions → Bucket policy → Edit**:
 
 ```json
 {
@@ -541,36 +474,28 @@ $res.Headers
       "Effect": "Allow",
       "Principal": "*",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::<WEB_BUCKET>/*"
+      "Resource": "arn:aws:s3:::aws-doc-translator-web-group-4/*"
     }
   ]
 }
 ```
 Nhấn **Save changes**.
 
-### Phương án 2 (Dự phòng nếu Lab chặn Public Bucket Policy)
-Chạy frontend cục bộ trên máy cá nhân và kết nối thẳng vào API Gateway AWS thật:
-```powershell
-python -m http.server 5500 --directory frontend
-```
-Truy cập `http://localhost:5500`.
-
----
 
 ## 11. Giai đoạn 10: Kết nối Frontend với Backend
 
 ### Bước 10.1: Cập nhật `API_BASE_URL`
-Mở [frontend/config.js](file:///c:/TaiLieu/Cloud/aws-document-translator/frontend/config.js) và điền **`<INVOKE_URL>`** từ Giai đoạn 7 (không có dấu `/` ở cuối):
+Mở [frontend/config.js]và điền **`https://zmhz552mhl.execute-api.us-east-1.amazonaws.com`** từ Giai đoạn 7:
 
 ```javascript
 window.APP_CONFIG = Object.freeze({
-  API_BASE_URL: "<INVOKE_URL>", // VD: "https://wmcmbs6clh.execute-api.us-east-1.amazonaws.com"
+  API_BASE_URL: "https://zmhz552mhl.execute-api.us-east-1.amazonaws.com", 
   // ... giữ nguyên các cấu hình còn lại
 });
 ```
 
-### Bước 10.2: Upload Frontend lên S3 (`<WEB_BUCKET>`)
-1. Mở bucket **`<WEB_BUCKET>`** → tab **Objects → Upload**.
+### Bước 10.2: Upload Frontend lên S3 (`aws-doc-translator-web-group-4`)
+1. Mở bucket **`aws-doc-translator-web-group-4`** → tab **Objects → Upload**.
 2. Bấm **`Add files`** *(**KHÔNG** bấm `Add folder` để tránh tạo thư mục con `frontend/`)* → chọn đủ **5 tệp** bên trong thư mục `frontend/`:
    - `index.html`
    - `style.css`
@@ -579,9 +504,10 @@ window.APP_CONFIG = Object.freeze({
    - `app.js`
 3. Nhấn **Upload**.
 
-### Bước 10.3: Cập nhật S3 CORS của Bucket tài liệu (`<DOCS_BUCKET>`)
-1. Quay lại bucket tài liệu **`<DOCS_BUCKET>`** *(VD: `aws-doc-translator-n4`)* → tab **Permissions** → cuộn xuống cuối trang mục **CORS → Edit**.
-2. Cập nhật `AllowedOrigins` có thêm **`<WEB_ENDPOINT>`** *(thay đúng URL web của bạn)* và giữ `"AllowedHeaders": ["*"]`:
+### Bước 10.3: Cập nhật S3 CORS của Bucket tài liệu (`aws-doc-translator-group-4`)
+1. Quay lại bucket tài liệu **`aws-doc-translator-group-4`** → tab **Permissions** → cuộn xuống cuối trang mục **CORS → Edit**.
+2. Cập nhật `AllowedOrigins` có thêm **`http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com
+`** và giữ `"AllowedHeaders": ["*"]`:
 
 ```json
 [
@@ -599,7 +525,7 @@ window.APP_CONFIG = Object.freeze({
       "http://127.0.0.1:3000",
       "http://localhost:5500",
       "http://127.0.0.1:5500",
-      "<WEB_ENDPOINT>"
+      "http://aws-doc-translator-web-group-4.s3-website-us-east-1.amazonaws.com"
     ],
     "ExposeHeaders": [
       "ETag"
@@ -610,15 +536,6 @@ window.APP_CONFIG = Object.freeze({
 ```
 → Nhấn **Save changes**.
 
-### Cách kiểm tra kết quả & Lỗi thường gặp (Giai đoạn 9 & 10)
-- Mở **`<WEB_ENDPOINT>`** trên trình duyệt, bật **DevTools (F12) → Network & Console**: tải đủ 5 file (HTTP 200), gọi `GET /history` trả HTTP 200, không có lỗi đỏ CORS.
-- **Lỗi `404 NoSuchBucket`**: Gõ sai tên `<WEB_BUCKET>` trên thanh địa chỉ trình duyệt (quên hậu tố).
-- **Lỗi `404 NoSuchKey — Key: index.html`**: Do upload nhầm bằng **Add folder** tạo ra `frontend/index.html` thay vì `index.html` ở thư mục gốc bucket → xóa thư mục `frontend/` và upload lại bằng **Add files**.
-- **Lỗi `Không thể tải tệp lên S3...` (F12 Console hiện `Access to XMLHttpRequest at 'https://<WEB_BUCKET>.s3.amazonaws.com/input/...' blocked by CORS`)**:
-  - Nguyên nhân: Điền nhầm biến `S3_BUCKET` trong AWS Lambda thành tên bucket **Web** (`<WEB_BUCKET>`) thay vì bucket **Tài liệu** (`<DOCS_BUCKET>`).
-  - Khắc phục: Vào **Lambda → `<LAMBDA_NAME>` → Configuration → Environment variables** đổi `S3_BUCKET` về đúng **`<DOCS_BUCKET>`** → **Save**.
-
----
 
 ## 12. Giai đoạn 11: Kiểm thử toàn bộ ứng dụng
 
@@ -639,16 +556,9 @@ window.APP_CONFIG = Object.freeze({
 ## 13. Kiểm tra CloudWatch Logs, Dọn dẹp tài nguyên & Chuẩn bị báo cáo
 
 ### 13.1. Kiểm tra CloudWatch Logs
-- Đường dẫn: **Services → CloudWatch → Logs → Log groups → `/aws/lambda/<LAMBDA_NAME>`**.
+- Đường dẫn: **Services → CloudWatch → Logs → Log groups → `/aws/lambda/aws-document-translator-api-group-4`**.
 - Mở **Log stream** mới nhất để xem log từng request, sự kiện S3 trigger và traceback lỗi nếu có.
 
-### 13.2. Dọn dẹp tài nguyên sau khi báo cáo (nếu cần)
-1. **Empty** rồi **Delete** 2 S3 Bucket: `<DOCS_BUCKET>` và `<WEB_BUCKET>`.
-2. Xóa API `<API_NAME>` trong **API Gateway**.
-3. Xóa hàm `<LAMBDA_NAME>` trong **Lambda** *(và xóa hàm Lambda cũ nếu còn dư; không xóa `ModLabRole`, `MainMonitoringFunction`)*.
-4. Xóa bảng `<DYNAMODB_TABLE>` trong **DynamoDB**.
-5. Xóa Log Group `/aws/lambda/<LAMBDA_NAME>` trong **CloudWatch**.
-*(Không xóa `LabRole` mặc định của AWS Academy).*
 
 ### 13.3. Gợi ý nội dung báo cáo & thuyết trình đồ án (Nhóm 4)
 - **Kiến trúc Multi-Cloud / Hybrid Serverless (AWS + Azure AI)**: Nhấn mạnh cách Nhóm 4 xử lý linh hoạt giới hạn IAM/SCP của môi trường AWS Academy Lab bằng cách kết hợp hạ tầng Serverless mạnh mẽ của AWS (S3, Lambda, API Gateway, DynamoDB, CloudWatch) với dịch vụ AI của Microsoft Azure (**Azure AI Translator**, Region `eastasia`), vừa vượt qua hoàn toàn rào cản phân quyền vừa hỗ trợ **15 ngôn ngữ** và nhận diện ngôn ngữ tự động (`auto`) cho cả văn bản lẫn tài liệu `.txt`/`.docx`.
