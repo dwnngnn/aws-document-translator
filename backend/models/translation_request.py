@@ -50,7 +50,7 @@ class TranslationRequest:
             if len(self.input_text) > MAX_TEXT_CHARS:
                 return self._fail("Văn bản vượt quá {} ký tự (hiện có {} ký tự).".format(
                     MAX_TEXT_CHARS, len(self.input_text)))
-        else:
+        else:  
             if not self.document_id:
                 return self._fail("Thiếu document_id cho yêu cầu dịch tài liệu.")
 
@@ -60,8 +60,8 @@ class TranslationRequest:
         if self.source_language != AUTO_DETECT and self.source_language not in SUPPORTED_LANGUAGES:
             return self._fail("Ngôn ngữ nguồn '{}' chưa được hỗ trợ.".format(self.source_language))
 
-        # Không chặn chỉ dựa trên source_language == target_language.
-        # Việc kiểm tra nội dung thực tế được thực hiện trong TranslateService.
+        # Không so sánh source_language và target_language tại đây.
+        # Việc kiểm tra trùng ngôn ngữ phải dựa trên nội dung thực tế sau khi nhận diện.
 
         return True
 
