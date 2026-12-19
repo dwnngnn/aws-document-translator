@@ -245,7 +245,10 @@ translateTextBtn.addEventListener("click", async () => {
     $("#copyBtn").disabled = !translatedText;
 
     const wordInfo = data && data.word_count ? ` · ${fmtNum(data.word_count)} từ` : "";
-    setTextStatus(`Dịch xong${wordInfo}`);
+    const detInfo = data && data.detected_language
+      ? `Đã nhận diện ngôn ngữ: ${langLabel(data.detected_language)} · `
+      : "";
+    setTextStatus(`${detInfo}Dịch xong${wordInfo}`);
     toast("Dịch văn bản thành công");
 
     loadHistory({ silent: true });
@@ -456,6 +459,7 @@ async function pollJobStatus(job) {
     }
     job.downloadReady = Boolean(data && data.download_ready);
     job.errorMessage = (data && data.error_message) || "";
+    job.detectedLanguage = (data && data.detected_language) || job.detectedLanguage || "";
     renderQueue();
 
     if (TERMINAL_STATUSES.has(job.status)) {
@@ -514,12 +518,15 @@ function renderQueue() {
         j.status === "UPLOADING"
           ? `<div class="bar"><i style="width:${j.uploadProgress}%"></i></div>`
           : "";
+      const detInfo = j.detectedLanguage
+        ? ` · Đã nhận diện: ${langLabel(j.detectedLanguage)}`
+        : "";
       const errHtml = j.errorMessage ? `<span class="q-err">${esc(j.errorMessage)}</span>` : "";
 
       return `<li>
         <span class="q-name">${esc(j.name)}</span>
         <div class="q-side"><span class="badge ${cls}">${esc(badgeText)}</span>${action}</div>
-        <span class="q-meta">${fmtSize(j.size)} · ${esc(langLabel(j.src))} → ${esc(langLabel(j.tgt))}</span>
+        <span class="q-meta">${fmtSize(j.size)} · ${esc(langLabel(j.src))} → ${esc(langLabel(j.tgt))}${esc(detInfo)}</span>
         ${bar}
         ${errHtml}
       </li>`;
@@ -635,7 +642,7 @@ function renderHistory() {
         <td>${esc(fmtDate(item.created_at))}</td>
         <td>${typeLabel}</td>
         <td>${esc(displayName)}</td>
-        <td>${esc(langLabel(item.source_language))} → ${esc(langLabel(item.target_language))}</td>
+        <td>${esc(langLabel(item.source_language))}${item.detected_language ? ` (${esc(langLabel(item.detected_language))})` : ""} → ${esc(langLabel(item.target_language))}</td>
         <td><span class="badge ${cls}"${errTitle}>${esc(label)}</span></td>
         <td>${action}</td>
       </tr>`;
