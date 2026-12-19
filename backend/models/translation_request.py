@@ -10,6 +10,18 @@ SUPPORTED_LANGUAGES = (
 REQUEST_TYPES = ("TEXT", "DOCUMENT")
 MAX_TEXT_CHARS = 5000
 
+LANGUAGE_NAMES_VI = {
+    "vi": "Tiếng Việt", "en": "Tiếng Anh", "ja": "Tiếng Nhật", "ko": "Tiếng Hàn",
+    "zh": "Tiếng Trung", "fr": "Tiếng Pháp", "de": "Tiếng Đức", "es": "Tiếng Tây Ban Nha",
+    "th": "Tiếng Thái", "id": "Tiếng Indonesia", "ru": "Tiếng Nga", "it": "Tiếng Ý",
+    "pt": "Tiếng Bồ Đào Nha", "ar": "Tiếng Ả Rập", "hi": "Tiếng Hindi",
+}
+
+
+def language_name(code: str) -> str:
+    """Tên tiếng Việt của mã ngôn ngữ (mã lạ thì trả lại chính mã đó)."""
+    return LANGUAGE_NAMES_VI.get(code, code)
+
 
 class TranslationStatus(str, Enum):
     WAITING_UPLOAD = "WAITING_UPLOAD"
@@ -35,6 +47,7 @@ class TranslationRequest:
     status: TranslationStatus = TranslationStatus.WAITING_UPLOAD
     input_text: str = ""
     document_id: Optional[str] = None
+    detected_language: Optional[str] = None   # chỉ có khi source_language == "auto"
     error_message: Optional[str] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
@@ -59,9 +72,8 @@ class TranslationRequest:
                 self.target_language, ", ".join(SUPPORTED_LANGUAGES)))
         if self.source_language != AUTO_DETECT and self.source_language not in SUPPORTED_LANGUAGES:
             return self._fail("Ngôn ngữ nguồn '{}' chưa được hỗ trợ.".format(self.source_language))
-
-        # Không so sánh source_language và target_language tại đây.
-        # Việc kiểm tra trùng ngôn ngữ phải dựa trên nội dung thực tế sau khi nhận diện.
+        if self.source_language == self.target_language:
+            return self._fail("Ngôn ngữ nguồn và ngôn ngữ đích không được trùng nhau.")
 
         return True
 
