@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timezone
 
 from models.document import Document
-from models.translation_request import TranslationRequest, TranslationStatus
+from models.translation_request import TranslationRequest, TranslationStatus, language_name
 from models.translation_result import TranslationResult
 from utils import file_helper
 
@@ -58,12 +58,17 @@ def _clean_user_id(user_id) -> str:
     return file_helper.safe_name(user_id, default="anonymous")
 
 
+def _same_language_message(code: str) -> str:
+    return ("Nội dung được nhận diện là {}, trùng với ngôn ngữ đích. "
+            "Vui lòng chọn ngôn ngữ đích khác.").format(language_name(code))
+
+
 class OrchestrationService:
     def __init__(self, storage_service, translate_service, history_service):
         self.storage_service = storage_service
         self.translate_service = translate_service
         self.history_service = history_service
-
+ 
     #  đồng bộ: gọi xong có kết quả ngay
 
     def translate_text(self, data: dict) -> dict:
@@ -81,33 +86,19 @@ class OrchestrationService:
         )
         self._validate(request)
 
-        detected_languages, confidently_single_language = (
-            self.translate_service.detect_text_languages(request.input_text)
-        )
-        if (
-            confidently_single_language
-            and detected_languages
-            and detected_languages[0] == request.target_language
-        ):
-            detected_message = (
-                "Auto Detect nhận diện: {}. ".format(detected_languages[0])
-                if request.source_language == "auto" else ""
-            )
-            raise ValidationError(
-                detected_message + "Nội dung đã thuộc ngôn ngữ đích nên không cần dịch lại."
-            )
-
-        # Nội dung trộn ngôn ngữ cần để Azure tự nhận diện từng phần.
-        # Nếu source trùng target nhưng không đủ căn cứ kết luận đơn ngữ, cũng dùng auto
-        # để tránh gửi yêu cầu from == to lên Azure.
-        effective_source = request.source_language
-        if len(detected_languages) > 1 or effective_source == request.target_language:
-            effective_source = "auto"
-
+        detected = None
         try:
+            if request.source_language == "auto":
+                detected = self.translate_service.detect_language(request.input_text)
+                request.detected_language = detected
+                if detected and detected == request.target_language:
+                    raise ValidationError(_same_language_message(detected))
+
             translated = self.translate_service.translate_text(
-                request.input_text, effective_source, request.target_language
+                request.input_text, request.source_language, request.target_language
             )
+        except ValidationError:
+            raise                      # bị chặn vì trùng ngôn ngữ: không ghi vào lịch sử
         except Exception as exc:
             logger.exception("Dịch văn bản thất bại")
             request.status, request.error_message, request.updated_at = S.FAILED, str(exc), _now()
@@ -123,10 +114,10 @@ class OrchestrationService:
             "status": S.COMPLETED.value,
             "translated_text": translated,
             "word_count": file_helper.count_words(request.input_text),
-            "detected_languages": detected_languages,
+            "detected_language": detected,      # None nếu không dùng auto
         }
 
-
+ 
     # pha 1: frontend xin link upload
 
     def create_upload_request(self, data: dict) -> dict:
@@ -182,9 +173,9 @@ class OrchestrationService:
             "upload_headers": {"Content-Type": content_type},  # frontend phải gửi đúng header này
             "expires_in": UPLOAD_URL_EXPIRES,
         }
-
+ 
     # pha 2: S3 báo "upload xong" -> khởi động job dịch
-
+ 
     def process_uploaded_document(self, bucket: str, key: str) -> dict:
         parsed = file_helper.parse_input_key(key)
         if not parsed:
@@ -208,32 +199,18 @@ class OrchestrationService:
             item = self._update(item, status=S.IN_PROGRESS)
             raw = self.storage_service.get_object_bytes(key)
 
-            detected_languages, confidently_single_language = (
-                self.translate_service.detect_document_languages(raw, item["file_type"])
-            )
-            item = self._update(item, detected_languages=detected_languages)
-
-            if (
-                confidently_single_language
-                and detected_languages
-                and detected_languages[0] == item["target_language"]
-            ):
-                detected_message = (
-                    "Auto Detect nhận diện: {}. ".format(detected_languages[0])
-                    if item["source_language"] == "auto" else ""
-                )
-                raise ValueError(
-                    detected_message + "Nội dung tài liệu đã thuộc ngôn ngữ đích nên không cần dịch lại."
-                )
-
-            effective_source = item["source_language"]
-            if len(detected_languages) > 1 or effective_source == item["target_language"]:
-                effective_source = "auto"
+            # Nguồn "auto": nhận diện ngôn ngữ, trùng ngôn ngữ đích thì chặn trước khi dịch.
+            if item["source_language"] == "auto":
+                detected = self.translate_service.detect_document_language(raw, item["file_type"])
+                if detected:
+                    item = self._update(item, detected_language=detected)
+                    if detected == item["target_language"]:
+                        raise ValidationError(_same_language_message(detected))
 
             translated = self.translate_service.translate_document(
-                raw, item["file_type"], effective_source, item["target_language"]
+                raw, item["file_type"], item["source_language"], item["target_language"]
             )
-
+ 
             out_key = f"{item['output_s3_prefix']}{item['target_language']}.{item['file_name']}"
             self.storage_service.put_object_bytes(out_key, translated, item["content_type"])
         except Exception as exc:
@@ -246,9 +223,9 @@ class OrchestrationService:
         self._update(item, status=S.COMPLETED, result_id=result.result_id,
                      completed_at=result.completed_at, translated_s3_key=out_key)
         return {"request_id": request_id, "status": S.COMPLETED.value, "output_key": out_key}
-
+ 
     # pha 3: frontend hỏi tiến trình / tải kết quả
-
+ 
     def get_translation_status(self, user_id: str, request_id: str) -> dict:
         item = self._get_item(user_id, request_id)
         return {
@@ -256,8 +233,8 @@ class OrchestrationService:
             "status": item["status"],
             "error_message": item.get("error_message"),
             "download_ready": item["status"] in JOB_DONE,
+            "detected_language": item.get("detected_language"),
             "updated_at": item.get("updated_at"),
-            "detected_languages": item.get("detected_languages", []),
         }
 
     def get_download_url(self, user_id: str, request_id: str) -> dict:
@@ -286,9 +263,9 @@ class OrchestrationService:
         items = self.history_service.get_history(_clean_user_id(user_id))
         items.sort(key=lambda i: i.get("created_at", ""), reverse=True)  
         return {"items": items}
-
+ 
     # Hàm nội bộ
-
+ 
     def _validate(self, request: TranslationRequest) -> None:
         if not request.validate_request():
             raise ValidationError(request.error_message or "Yêu cầu không hợp lệ")
@@ -318,6 +295,7 @@ class OrchestrationService:
             "source_language": request.source_language,
             "target_language": request.target_language,
             "status": request.status.value,
+            "detected_language": request.detected_language,
             "error_message": request.error_message,
             "created_at": request.created_at,
             "updated_at": request.updated_at,
